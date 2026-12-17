@@ -1,0 +1,3 @@
+Nearest Neighbors regression
+
+Demonstrate the resolution of a regression problem using a k-Nearest Neighbor and the interpolation of the target using both barycenter and constant weights.

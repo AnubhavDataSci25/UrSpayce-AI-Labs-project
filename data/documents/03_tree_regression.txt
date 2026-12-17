@@ -1,0 +1,3 @@
+Decision Tree Regression
+
+In this example, we demonstrate the effect of changing the maximum depth of a decision tree on how it fits to the data. We perform this once on a 1D regression task and once on a multi-output regression task.

@@ -1,0 +1,41 @@
+question_id,question,expected_doc_ids,reference_answer,category
+Q001,What does the ordinary least squares example predict from a single feature?,DOC001,It predicts diabetes progression.,factual
+Q002,Which labels does the logistic curve assign in the synthetic example?,DOC002,It assigns 0 or 1.,factual
+Q003,Which tree setting is varied in both the one-dimensional and multi-output regression examples?,DOC003,The maximum depth of the decision tree.,factual
+Q004,What do the error bars on the forest feature importance plot represent?,DOC004,They show how feature importance varies between trees.,factual
+Q005,Which RBF kernel parameter controls how far the influence of a training example reaches?,DOC005,Gamma controls the reach of each example.,factual
+Q006,Which of the two K-means variants runs faster in the clustering example?,DOC006,MiniBatchKMeans runs faster than KMeans.,factual
+Q007,Which four measurements describe each Iris flower?,DOC007,"Sepal length, sepal width, petal length and petal width.",factual
+Q008,What mean and standard deviation does Z-score normalization target?,DOC008,A mean of zero and a standard deviation of one.,factual
+Q009,Which polynomial degree approximates the cosine segment almost perfectly?,DOC009,Degree four.,factual
+Q010,How does the outer loop in nested cross-validation estimate generalization error?,DOC010,It averages test scores across several splits.,factual
+Q011,What are the coordinates of the ideal ROC point?,DOC011,The false positive rate is zero and the true positive rate is one.,factual
+Q012,How is recall calculated from prediction counts?,DOC012,Divide true positives by the sum of true positives and false negatives.,factual
+Q013,Which SGD parameter controls the share of data reserved for validation?,DOC013,validation_fraction sets the proportion held out.,factual
+Q014,What does alpha constrain in a multilayer perceptron?,DOC014,It constrains the size of the weights.,factual
+Q015,How are document features encoded in the topic classification example?,DOC015,They use a sparse document-term matrix weighted by TF-IDF.,factual
+Q016,Which three text vectorizers combine tokenization with feature matrix construction?,DOC016,"HashingVectorizer, CountVectorizer and TfidfVectorizer.",factual
+Q017,Which two weighting schemes are used to interpolate the nearest-neighbor regression target?,DOC017,Barycenter and constant weights.,factual
+Q018,How many decision trees does the AdaBoost example use after 299 boosts?,DOC018,It uses 300 decision trees.,factual
+Q019,What kind of cluster densities suit DBSCAN according to the example?,DOC019,It works well when clusters have similar densities.,factual
+Q020,Which three summary statistics can SimpleImputer use to replace missing values?,DOC021,"The mean, median or most frequent value.",factual
+Q021,Why does PCA fail to recover individual instruments from the microphone recordings?,DOC020,The underlying instrument signals reflect non-Gaussian processes.,conceptual
+Q022,How does gradient boosting turn weak predictors into a predictive model in the diabetes example?,DOC022,It combines weak predictors into an ensemble of 500 depth-four regression trees using least squares loss.,conceptual
+Q023,Why can tuning and scoring on the same cross-validation data give an optimistic result?,DOC010,Information from evaluation can leak into parameter selection and cause overfitting to that dataset.,conceptual
+Q024,Why might validation scores be easier to use than training loss for stopping stochastic gradient descent?,DOC013,Training loss can fluctuate from step to step. Validation scores indicate whether predictions on held-out data are still improving.,conceptual
+Q025,How could increasing alpha help a neural network with high variance?,DOC014,It encourages smaller weights and can produce a less curved decision boundary that reduces overfitting.,conceptual
+Q026,Why can increasing the degree beyond four hurt the fit to the true cosine function?,DOC009,The model can start fitting noise in the training samples instead of the underlying function.,conceptual
+Q027,What does high recall with low precision imply for a search result list?,DOC012,The list includes most relevant items but also a high proportion of irrelevant ones.,conceptual
+Q028,Why examine ROC curves across multiple folds instead of relying on one split?,DOC011,Variation across curves shows how sensitive classifier output is to changes in the training data.,conceptual
+Q029,How does lowering C affect the trade-off made by an RBF SVM?,DOC005,It favors a larger margin and a simpler decision function at the possible expense of training accuracy.,conceptual
+Q030,Why deliberately remove observations from individual features in the imputation study?,DOC021,Both original datasets are complete. Introducing gaps lets the authors compare imputation methods against performance on the complete data.,conceptual
+Q031,How do the prediction goals of the single-feature OLS example and the synthetic logistic example differ?,DOC001;DOC002,OLS predicts diabetes progression while logistic regression assigns one of two class labels.,comparison
+Q032,How does the tree complexity setting varied in the decision tree example differ from the setting varied in the AdaBoost example?,DOC003;DOC018,The first changes maximum tree depth while the second increases the number of boosts to fit more detail.,comparison
+Q033,How does PCA choose directions in the Iris example compared with the goal of ICA in the microphone example?,DOC007;DOC020,PCA finds directions of greatest variance while ICA seeks to recover the individual sources from mixed recordings.,comparison
+Q034,Which rates form the axes of a ROC curve and what quantities does a precision-recall curve trade off?,DOC011;DOC012,ROC plots true positive rate against false positive rate. A precision-recall curve trades precision against recall as the threshold changes.,comparison
+Q035,How do SGD early stopping and multilayer perceptron regularization address overfitting differently?,DOC013;DOC014,Early stopping limits training when validation scores stop improving while the perceptron penalty constrains weight size.,comparison
+Q036,What is the weather forecast for Mumbai tomorrow?,,,unanswerable
+Q037,What is the context window of GPT-4o?,,,unanswerable
+Q038,How many attention heads does the original BERT base model use?,,,unanswerable
+Q039,Which team won the 2022 FIFA World Cup?,,,unanswerable
+Q040,What is the exact test accuracy of the forest feature importance example?,,,unanswerable

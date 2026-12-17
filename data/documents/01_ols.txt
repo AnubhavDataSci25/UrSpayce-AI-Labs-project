@@ -1,0 +1,7 @@
+Ordinary Least Squares Example
+
+This example shows how to use the ordinary least squares (OLS) model called LinearRegression in scikit-learn.
+
+For this purpose, we use a single feature from the diabetes dataset and try to predict the diabetes progression using this linear model. We therefore load the diabetes dataset and split it into training and test sets.
+
+Then, we fit the model on the training set and evaluate its performance on the test set and finally visualize the results on the test set.
