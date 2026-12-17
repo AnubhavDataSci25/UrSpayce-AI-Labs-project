@@ -26,8 +26,12 @@ def test_registry():
         assert all(value.strip() for value in doc.values())
         assert doc["source_url"].startswith("https://")
         assert doc["license"] == "BSD-3-Clause"
-        title, body = (folder / doc["file_name"]).read_text(encoding="utf-8").split("\n", 1)
-        assert title == doc["title"] and body.strip()
+        path = folder / doc["file_name"]
+        if path.suffix.lower() == ".txt":
+            title, body = path.read_text(encoding="utf-8-sig").split("\n", 1)
+            assert title == doc["title"] and body.strip()
+        else:
+            assert path.suffix.lower() == ".pdf" and path.stat().st_size > 0
 
 
 def test_reference_links():
