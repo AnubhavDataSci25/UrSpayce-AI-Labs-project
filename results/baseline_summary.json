@@ -1,0 +1,39 @@
+{
+  "questions": 30,
+  "generation_errors": 2,
+  "judge_errors": 0,
+  "refusals": 4,
+  "hit_at_1": {
+    "mean": 1.0,
+    "count": 26
+  },
+  "hit_at_3": {
+    "mean": 1.0,
+    "count": 26
+  },
+  "hit_at_5": {
+    "mean": 1.0,
+    "count": 26
+  },
+  "faithfulness": {
+    "mean": 0.9430555555555555,
+    "count": 24
+  },
+  "refusal_accuracy": {
+    "mean": 1.0,
+    "count": 4
+  },
+  "retrieval_time_ms": {
+    "mean": 1567.3946666666668,
+    "count": 30
+  },
+  "generation_time_ms": {
+    "mean": 560.2764285714286,
+    "count": 28
+  },
+  "generation_model": "openai/gpt-oss-20b",
+  "judge_model": "openai/gpt-oss-120b",
+  "top_k": 3,
+  "temperature": 0.0,
+  "split": "development"
+}

@@ -1,6 +1,6 @@
 # RAG Answer Quality Lab
 
-This project tests whether a retrieval-augmented generation (RAG) system can find relevant documents and answer questions using evidence from them. Phase 3 adds command-line questions, local retrieval and Groq answer generation with citations. Automated scoring is outside this phase.
+This project tests whether a retrieval-augmented generation (RAG) system can find relevant documents and answer questions using evidence from them. The command-line app uses local retrieval and Groq answer generation with citations. Phase 4 measures retrieval, answer faithfulness, refusal accuracy and latency on the development split.
 
 ## Run the offline checks
 
@@ -74,6 +74,41 @@ With the saved 44-vector index, the default three results put DOC001 first for Q
 [Pipeline tests](tests/test_rag_pipeline.py) use a small real FAISS index, controlled embeddings and simulated Groq HTTP responses. They check ranking, prompt contents, citations, refusals and error handling without an API key. These simulations do not measure live model behavior.
 
 In a separate live Groq check, Q001 answered diabetes progression with [DOC001] and Q036 returned the exact refusal with no citations. Q025 and Q031 completed response validation, but the test script's direct Windows console print failed on a nonbreaking hyphen. Their wording could not be reviewed. The CLI prints ASCII-escaped JSON, which preserves Unicode when parsed. For direct Python printing in PowerShell, use `$env:PYTHONIOENCODING = "utf-8"` before starting Python.
+
+## Run the development baseline
+
+Build the index first. Configure `GROQ_API_KEY`, `GENERATION_MODEL` and `JUDGE_MODEL` in the ignored `.env`. The command below makes live Groq requests and replaces the baseline files. The offline test suite above uses simulated API responses.
+
+```powershell
+.\.venv\Scripts\python.exe -m evaluation.run_evaluation
+```
+
+The [runner](evaluation/run_evaluation.py) excludes all ten reserved IDs before any model call. It retrieves five chunks per development question and sends the first three to the generator and judge, regardless of the interactive CLI's `TOP_K`. Each request includes the question and context. The judge also receives the generated answer. Expected IDs and reference answers stay local.
+
+The [question results](results/baseline_results.csv) record ranked IDs and scores in order, generated text, citations, claim counts, judge explanations, timings and stage attempts. Lists of IDs use semicolons. The [summary](results/baseline_summary.json) gives each metric's mean and denominator. Blank scores mean the metric was inapplicable or unavailable.
+
+- [Hit@K](evaluation/metrics.py) counts a question as a hit when any expected document occurs in the first K chunks. Repeated documents retain their rank positions. Unanswerable questions are excluded. A comparison can score a hit with just one of its sources.
+- The [faithfulness judge](evaluation/faithfulness.py) counts claims supported by the supplied passages. Python validates the JSON, checks counts against the unsupported claims and divides supported claims by total claims. The summary averages per-answer fractions. Exact refusals skip judging, and zero-claim answers receive no score.
+- Refusal accuracy is the share of unanswerable questions with a completed generation that returned the exact refusal. An answerable refusal is visible in the status column.
+- Retrieval time includes loading the index, embedding the question and searching. Generation time includes any generation retries and excludes judging and pacing between questions.
+
+The runner spaces questions at least 6.2 seconds apart. It allows up to three attempts per stage for transient failures or invalid responses. A rate limit with a requested delay over 90 seconds is recorded as an error. A failed generation preserves the retrieval metrics. A judge failure preserves the answer. Neither failure inserts a zero faithfulness score. A success status means processing completed, even when a claim was unsupported.
+
+### Verified development results
+
+The live run used `openai/gpt-oss-20b` for generation and `openai/gpt-oss-120b` for judging. The models share a family, so their judgments may share biases.
+
+| Metric | Result | Scope |
+| --- | ---: | --- |
+| Hit@1, Hit@3 and Hit@5 | 100% each | 26 of 26 answerable questions |
+| Mean faithfulness | 94.31% | 24 scored answers |
+| Refusal accuracy | 100% | 4 of 4 unanswerable questions |
+| Mean retrieval time | 1,567.39 ms | All 30 questions, including startup |
+| Mean generation time | 560.28 ms | 28 completed generations including refusals |
+
+The first retrieval took 46,463.47 ms including model loading. The remaining 29 averaged 19.25 ms. Q013 and Q034 failed citation validation on all three attempts. They retain their retrieval scores and have no faithfulness score. Both expected documents appeared in the first three chunks for all four comparison questions, including Q034. No judge requests failed.
+
+These measurements describe a small development set. The scores do not establish performance on unseen questions or the factual correctness of generated answers. A rerun can vary with the hosted models and network. The runner writes temporary files during each run so an interruption during evaluation leaves the previous completed results available.
 
 ## Documents and questions
 
