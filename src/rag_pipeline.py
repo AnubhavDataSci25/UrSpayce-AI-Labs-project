@@ -9,14 +9,14 @@ from src.generator import create_client, generate_answer
 from src.retriever import retrieve
 
 
-def run_pipeline(question: str, top_k: int = config.TOP_K, *, retrieve_only=False) -> dict:
+def run_pipeline(question: str, top_k: int = config.TOP_K, *, retrieve_only=False, resources=None) -> dict:
     question = question.strip()
     if not question or top_k < 1:
         raise ValueError("Provide a non-empty question and a positive top_k.")
     client = None if retrieve_only else create_client()
     try:
         start = perf_counter()
-        chunks = retrieve(question, top_k)
+        chunks = retrieve(question, top_k, resources=resources)
         result = {
             "question": question,
             "retrieval_time_ms": round((perf_counter() - start) * 1000, 2),

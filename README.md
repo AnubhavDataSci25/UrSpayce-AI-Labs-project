@@ -1,6 +1,6 @@
 # RAG Answer Quality Lab
 
-This project tests whether a retrieval-augmented generation (RAG) system can find relevant documents and answer questions using evidence from them. The command-line app uses local retrieval and Groq answer generation with citations. The evaluation harness measures retrieval, answer faithfulness, refusal accuracy and latency. Phase 5 compares five retrieval configurations.
+This project tests whether a retrieval-augmented generation (RAG) system can find relevant documents and answer questions using evidence from them. The Streamlit interface and CLI use local retrieval and Groq answer generation with citations. The evaluation harness measures retrieval, answer faithfulness, refusal accuracy and latency across five retrieval configurations.
 
 ## Run the offline checks
 
@@ -45,7 +45,23 @@ Text files count as one page. Blank PDF pages are skipped without renumbering. I
 
 The offline CPU build produced **44 chunks from 22 text documents**, each with a 384-dimensional vector. All 44 vectors and their metadata matched after reload. The maximum window was 500 characters and adjacent windows within a page shared 100 characters. Removing the overlap reconstructed every cleaned source. PDF extraction was tested separately with a generated three-page PDF containing a blank middle page.
 
-## Ask a question
+## Launch the Streamlit app
+
+From the repository root, run the following command and open [the local app](http://127.0.0.1:8501). Use Ctrl+C in the terminal to stop a foreground server.
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+[app.py](app.py) provides three tabs. The [Streamlit configuration](.streamlit/config.toml) binds the server to the local machine.
+
+- **Ask Questions** lets you type a question or choose an example and select the number of passages. **Preview passages** uses the local index and encoder without sending a question to Groq. **Generate answer** requires a configured API key and sends the question and passages to Groq. Expand a passage to inspect the filename, page, text and cosine similarity. Total elapsed time includes resource setup. The model and index are cached across reruns, and rebuilding the index refreshes the cache.
+- **Evaluation Dashboard** opens the saved baseline. Select a development run or filter by category to update the metrics and question table. Hover over a metric's help icon for its denominator. A dash means no applicable scores. The Plotly comparison uses the saved experiment summary across all categories. Partial runs are labeled with their progress.
+- **Failure Explorer** groups flagged questions by issue. Compare the reference and generated answers, expected and cited documents, judge explanation and ranked passages. Reconstructing passages requires the matching local index metadata. Without it, saved scores, answers and document IDs are still available.
+
+[dashboard.py](src/dashboard.py) reads saved results and identifies missing sources, unsupported claims, refusal mistakes and processing errors. Browsing these tabs never calls Groq or starts an evaluation. Saved results can be viewed before building the index. The [interface tests](tests/test_app.py) exercise filtering, caching, generation with a simulated response, missing files and API failures. A local preview with the stored index ranked DOC006 first for a question comparing KMeans and MiniBatchKMeans.
+
+## Ask a question from the CLI
 
 Build the index once. To inspect the nearest passages locally without an API key, run this command.
 

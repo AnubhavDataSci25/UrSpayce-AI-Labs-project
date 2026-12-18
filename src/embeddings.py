@@ -12,9 +12,10 @@ def load_model(model_name: str):
     return SentenceTransformer(model_name, device="cpu")
 
 
-def embed_texts(texts: list[str], model_name: str) -> np.ndarray:
+def embed_texts(texts: list[str], model_name: str, *, model=None) -> np.ndarray:
     if not texts:
         raise ValueError("No texts to embed")
-    model = load_model(model_name)
+    if model is None:
+        model = load_model(model_name)
     vectors = model.encode(texts, convert_to_numpy=True, normalize_embeddings=True)
     return np.ascontiguousarray(vectors, dtype=np.float32)
