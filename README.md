@@ -1,6 +1,6 @@
 # RAG Answer Quality Lab
 
-This project will test whether a retrieval-augmented generation (RAG) system can find relevant documents and answer questions using evidence from them. Phase 2 builds a persistent local FAISS index from the registered documents. Question retrieval, generation and scoring have not been implemented.
+This project tests whether a retrieval-augmented generation (RAG) system can find relevant documents and answer questions using evidence from them. Phase 3 adds command-line questions, local retrieval and Groq answer generation with citations. Automated scoring is outside this phase.
 
 ## Run the offline checks
 
@@ -44,6 +44,36 @@ Text files count as one page. Blank PDF pages are skipped without renumbering. I
 ### Verified baseline
 
 The offline CPU build produced **44 chunks from 22 text documents**, each with a 384-dimensional vector. All 44 vectors and their metadata matched after reload. The maximum window was 500 characters and adjacent windows within a page shared 100 characters. Removing the overlap reconstructed every cleaned source. PDF extraction was tested separately with a generated three-page PDF containing a blank middle page.
+
+## Ask a question
+
+Build the index once. To inspect the nearest passages locally without an API key, run this command.
+
+```powershell
+.\.venv\Scripts\python.exe -m src.rag_pipeline "What does the ordinary least squares example predict from a single feature?" --retrieve-only --top-k 3
+```
+
+For answers, set `GROQ_API_KEY` in the ignored `.env` and choose a free-tier `GENERATION_MODEL`. The default temperature is 0.0. Only the question and selected passages with document IDs and page numbers are sent to Groq with the system instructions. Keep sensitive information out of these inputs.
+
+```powershell
+.\.venv\Scripts\python.exe -m src.rag_pipeline "How could increasing alpha help a neural network with high variance?"
+.\.venv\Scripts\python.exe -m src.rag_pipeline "How do the prediction goals of the single-feature OLS example and the synthetic logistic example differ?"
+.\.venv\Scripts\python.exe -m src.rag_pipeline "What is the weather forecast for Mumbai tomorrow?"
+```
+
+- [retrieve](src/retriever.py) checks the saved model name and vector dimension, embeds the question with the same normalized encoder and returns the nearest `TOP_K` chunks (default 3). A score is cosine similarity, not a probability. Several chunks can come from one document. The model is cached within a Python process.
+- [generate_answer](src/generator.py) prompts Groq to use only those passages. It returns the answer and distinct cited IDs in order of appearance. If the passages are insufficient, the requested response is “I could not find sufficient information in the documents.” with no sources. Citation validation checks membership in the retrieved set. It cannot establish that a passage supports every claim.
+- [run_pipeline](src/rag_pipeline.py) returns a dictionary, printed as JSON by the CLI. It includes the question, answer, cited sources, ranked chunks with text, filenames, pages and scores, and separate retrieval and generation times in milliseconds. Retrieval includes index loading and the first model load. Generation includes the network call and citation checks. Retrieval-only mode omits generation fields.
+
+Missing configuration, incomplete responses, invalid citations and API failures produce a nonzero CLI exit code. If the embedding model changes, rebuild the index before querying.
+
+### Phase 3 checks
+
+With the saved 44-vector index, the default three results put DOC001 first for Q001 and DOC014 first for Q025. Q031 returned both required documents (DOC002 and DOC001) in the first two positions. Q036 returned unrelated passages even though the corpus has no forecast. Nearest-neighbor search always ranks available text, so the generator must decide whether the context answers the question. These four development examples were checked without using the reserved test set.
+
+[Pipeline tests](tests/test_rag_pipeline.py) use a small real FAISS index, controlled embeddings and simulated Groq HTTP responses. They check ranking, prompt contents, citations, refusals and error handling without an API key. These simulations do not measure live model behavior.
+
+In a separate live Groq check, Q001 answered diabetes progression with [DOC001] and Q036 returned the exact refusal with no citations. Q025 and Q031 completed response validation, but the test script's direct Windows console print failed on a nonbreaking hyphen. Their wording could not be reviewed. The CLI prints ASCII-escaped JSON, which preserves Unicode when parsed. For direct Python printing in PowerShell, use `$env:PYTHONIOENCODING = "utf-8"` before starting Python.
 
 ## Documents and questions
 
