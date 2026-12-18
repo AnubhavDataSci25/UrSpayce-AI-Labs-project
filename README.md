@@ -1,6 +1,6 @@
 # RAG Answer Quality Lab
 
-This project tests whether a retrieval-augmented generation (RAG) system can find relevant documents and answer questions using evidence from them. The command-line app uses local retrieval and Groq answer generation with citations. Phase 4 measures retrieval, answer faithfulness, refusal accuracy and latency on the development split.
+This project tests whether a retrieval-augmented generation (RAG) system can find relevant documents and answer questions using evidence from them. The command-line app uses local retrieval and Groq answer generation with citations. The evaluation harness measures retrieval, answer faithfulness, refusal accuracy and latency. Phase 5 compares five retrieval configurations.
 
 ## Run the offline checks
 
@@ -109,6 +109,33 @@ The live run used `openai/gpt-oss-20b` for generation and `openai/gpt-oss-120b` 
 The first retrieval took 46,463.47 ms including model loading. The remaining 29 averaged 19.25 ms. Q013 and Q034 failed citation validation on all three attempts. They retain their retrieval scores and have no faithfulness score. Both expected documents appeared in the first three chunks for all four comparison questions, including Q034. No judge requests failed.
 
 These measurements describe a small development set. The scores do not establish performance on unseen questions or the factual correctness of generated answers. A rerun can vary with the hosted models and network. The runner writes temporary files during each run so an interruption during evaluation leaves the previous completed results available.
+
+## Compare retrieval settings
+
+The [summary](results/experiment_summary.csv) marks each run with a `complete` flag. Partial averages cover different questions and should not be used to pick a winner. All 150 local retrieval checks finished. E01 retrieved at least one expected source for every answerable question, but missed a second required source in four cases. See the [failure analysis](results/failure_analysis.md) for the reviewed examples and current outcome. After the held-out run finishes, the runner updates the outcome and preserves the case reviews.
+
+[The experiment runner](evaluation/run_experiments.py) reuses the 30 development questions and the baseline generator, judge, temperature, prompt and embedding model. It compares the following settings. E05 and E02 are identical and share the original baseline CSV.
+
+| Run | Top K | Characters | Overlap | Chunks in index |
+| --- | ---: | ---: | ---: | ---: |
+| E01 | 1 | 500 | 100 | 44 |
+| E02 / E05 | 3 | 500 | 100 | 44 |
+| E03 | 5 | 500 | 100 | 44 |
+| E04 | 3 | 300 | 60 | 71 |
+| E06 | 3 | 1,000 | 200 | 30 |
+
+Start with the baseline index and results above. The first command prepares separate 300- and 1,000-character indexes and checks retrieval locally. The second command also runs missing live evaluations and resumes from saved rows.
+
+```powershell
+.\.venv\Scripts\python.exe -m evaluation.run_experiments --retrieve-only
+.\.venv\Scripts\python.exe -m evaluation.run_experiments
+```
+
+The live run sends the question, the first K passages with source IDs and pages, grounding instructions and generated answer to Groq. If a persistent rate limit stops the run, wait for quota to recover and repeat the command. Keep [the experiment files](results/experiments/) together. A fingerprint guards against mixing different inputs. For a new study, archive that directory and the summary first. Preserve the original held-out assessment separately.
+
+The [retrieval table](results/experiments/retrieval.csv) records exactly which chunks entered each context. The detailed evaluation CSVs retain five ranks for diagnostics. Only the first K ranks reach either model.
+
+Select on the development set by counting answerable questions that received a faithfulness score of 1 and cited every expected document. This rewards coverage as well as support. It cannot establish completeness of the answer. Break ties by higher refusal accuracy, then higher mean faithfulness, then lower mean latency. Save the selection before running the ten reserved questions with that configuration alone. Latency combines retrieval and successful generation, including startup where applicable, and excludes judging. The app's default index and settings remain unchanged.
 
 ## Documents and questions
 

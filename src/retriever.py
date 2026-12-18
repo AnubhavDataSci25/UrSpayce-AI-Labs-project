@@ -5,12 +5,12 @@ from src.embeddings import embed_texts
 from src.vector_store import load_index
 
 
-def retrieve(question: str, top_k: int = config.TOP_K) -> list[dict]:
+def retrieve(question: str, top_k: int = config.TOP_K, *, index_dir=None) -> list[dict]:
     question = question.strip()
     if not question or top_k < 1:
         raise ValueError("Provide a non-empty question and a positive top_k.")
     try:
-        index, metadata = load_index(config.INDEX_DIR)
+        index, metadata = load_index(index_dir or config.INDEX_DIR)
     except FileNotFoundError as exc:
         raise ValueError("Missing index files. Run python -m scripts.build_index.") from exc
     if metadata["embedding_model"] != config.EMBEDDING_MODEL:

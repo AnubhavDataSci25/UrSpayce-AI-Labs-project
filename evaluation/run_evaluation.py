@@ -52,6 +52,9 @@ def call_with_retries(row, stage, function, *args):
                 if status == 429:
                     wait = error.response.headers.get("retry-after", "10")
                     delay = float(wait) if wait.replace(".", "", 1).isdigit() else 10
+                    print(f"{stage} rate limit. Requested wait {delay:g}s, remaining daily "
+                          f"requests {error.response.headers.get('x-ratelimit-remaining-requests', 'unknown')}",
+                          flush=True)
             else:
                 retry = True
                 message = type(error).__name__ if isinstance(error, APIError) else str(error)
@@ -61,10 +64,10 @@ def call_with_retries(row, stage, function, *args):
             sleep(delay)
 
 
-def evaluate_question(sample, client):
+def evaluate_question(sample, client, *, context_size=CONTEXT_SIZE, retrieval=None):
     row = dict(sample)
     question = row["question"]
-    result = run_pipeline(question, top_k=5, retrieve_only=True)
+    result = retrieval if retrieval is not None else run_pipeline(question, top_k=5, retrieve_only=True)
     ranked = result["retrieved_chunks"]
     ids = [chunk["document_id"] for chunk in ranked]
     expected = row["expected_doc_ids"].split(";") if row["expected_doc_ids"] else []
@@ -77,7 +80,7 @@ def evaluate_question(sample, client):
     for k in (1, 3, 5):
         row[f"hit_at_{k}"] = hit_at_k(expected, ids, k)
 
-    context = ranked[:CONTEXT_SIZE]
+    context = ranked[:context_size]
     start = perf_counter()
     generated = call_with_retries(row, "generation", generate_answer, question, context, client)
     if generated is None:

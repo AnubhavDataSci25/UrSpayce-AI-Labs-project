@@ -1,0 +1,6 @@
+experiment,split,top_k,chunk_size,overlap,complete,questions,answerable,hit_at_k,all_sources_retrieved,fully_supported_with_sources,faithfulness,scored,refusal_accuracy,refusals,generation_errors,judge_errors,avg_latency_ms
+E01,development,1,500,100,False,16,16,1.0,16,14,0.9666666666666667,15,,1,0,0,3944.40375
+E02,development,3,500,100,True,30,26,1.0,26,21,0.9430555555555555,24,1.0,4,2,0,2238.4353571428574
+E03,development,5,500,100,False,16,16,1.0,16,13,0.9523809523809523,14,,0,2,0,2828.327142857143
+E04,development,3,300,60,False,15,15,1.0,15,11,1.0,11,,0,4,0,2299.0454545454545
+E06,development,3,1000,200,False,15,15,0.9333333333333333,14,12,1.0,12,,1,2,0,2518.7561538461537
