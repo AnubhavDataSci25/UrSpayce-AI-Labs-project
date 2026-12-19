@@ -41,7 +41,22 @@ python -m streamlit run app.py
 
 Open [the local app](http://127.0.0.1:8501) and choose **Evaluation Dashboard** to inspect the saved results. Stop the server with Ctrl+C.
 
-### Build the index and preview passages
+### Deploy on Streamlit Community Cloud
+
+In [Community Cloud](https://share.streamlit.io/), choose `AnubhavDataSci25/UrSpayce-AI-Labs-project`, branch `main` and entry point `app.py`. Select **Python 3.11** in Advanced settings to use the pinned CPU-only PyTorch wheel on Linux. Streamlit manages the server address. Do not add a localhost binding to the repository configuration.
+
+Paste the following top-level TOML entries into [Secrets](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management) and replace the placeholder there. Keep the real key out of Git. Only generation requires the key. The app reads the other retrieval defaults from [config.py](src/config.py).
+
+```toml
+GROQ_API_KEY = "replace-with-your-key"
+GENERATION_MODEL = "openai/gpt-oss-20b"
+```
+
+The first **Preview passages** or **Generate answer** request automatically builds the FAISS index if either file is missing. This requires access to Hugging Face on a fresh instance. Subsequent requests reuse the files and cached model. A restart that clears local storage will trigger a new build on demand. No FAISS binaries, model weights or `.env` file need to be uploaded.
+
+Check the deployment with **Preview passages** and the question “How does PCA differ from LDA?” The first result should be DOC007. Public visitors can consume the configured Groq quota by generating answers. Restrict app access if needed.
+
+### Build the index manually for the CLI
 
 The first build downloads `sentence-transformers/all-MiniLM-L6-v2` from Hugging Face unless it is already cached. Indexing and query embeddings run on CPU. To use an existing cache offline, set `HF_HUB_OFFLINE=1` in the shell before starting Python.
 
@@ -77,7 +92,7 @@ The CLI prints JSON with the answer, cited IDs, ranked passages, similarity scor
 
 </details>
 
-**Failure Explorer** compares generated and reference answers with retrieved evidence, citations and the judge's explanation. With no matching local index, it still shows the saved source IDs.
+**Failure Explorer** compares generated and reference answers with retrieved evidence, citations and the judge's explanation. When metadata is absent it reconstructs the passages from the bundled documents using the saved chunk settings. Keep these documents in sync with the saved evaluations.
 
 <details>
 <summary>View a flagged answer and its supporting passage</summary>

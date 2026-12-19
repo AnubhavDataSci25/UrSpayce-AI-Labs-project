@@ -6,6 +6,8 @@ from pathlib import Path
 import pandas as pd
 
 from src import config
+from src.document_loader import load_documents
+from src.text_splitter import make_chunks
 
 
 RESULTS = config.ROOT / "results"
@@ -89,10 +91,16 @@ def passages(row, k, size, overlap):
     folder = config.INDEX_DIR
     if (size, overlap) != (500, 100):
         folder = folder / f"{size}_{overlap}"
-    metadata = json.loads((folder / "metadata.json").read_text(encoding="utf-8"))
-    if (metadata["chunk_size"], metadata["chunk_overlap"]) != (size, overlap):
-        raise ValueError("Index settings differ from the saved evaluation")
-    chunks = {chunk["chunk_id"]: chunk for chunk in metadata["chunks"]}
+    path = folder / "metadata.json"
+    if path.is_file():
+        metadata = json.loads(path.read_text(encoding="utf-8"))
+        if (metadata["chunk_size"], metadata["chunk_overlap"]) != (size, overlap):
+            raise ValueError("Index settings differ from the saved evaluation")
+        records = metadata["chunks"]
+    else:
+        # The saved ranks already identify the passages. No embedding model is needed.
+        records = make_chunks(load_documents(config.DATA_DIR), size, overlap)
+    chunks = {chunk["chunk_id"]: chunk for chunk in records}
     ids = row["ranked_chunk_ids"].split(";")[:k]
     scores = row["similarity_scores"].split(";")[:k]
     return [{**chunks[key], "similarity_score": float(score)}

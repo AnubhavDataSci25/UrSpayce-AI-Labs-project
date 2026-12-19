@@ -6,6 +6,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from scripts.build_index import ensure_index
 from src import config, dashboard
 from src.embeddings import load_model
 from src.rag_pipeline import run_pipeline
@@ -61,19 +62,19 @@ def ask():
             return
         try:
             start = perf_counter()
-            files = [config.INDEX_DIR / name for name in ("index.faiss", "metadata.json")]
-            versions = tuple(f.stat().st_mtime_ns for f in files)
-            with st.spinner("Searching the documents…" if preview else "Searching and generating an answer…"):
+            with st.spinner("Preparing search… The first request may download the model and index the documents."):
+                versions = ensure_index(config.INDEX_DIR)
                 cached = resources(config.INDEX_DIR, config.EMBEDDING_MODEL, versions)
+            with st.spinner("Searching the documents…" if preview else "Searching and generating an answer…"):
                 result = run_pipeline(question, k, retrieve_only=preview, resources=cached)
             result["elapsed_ms"] = (perf_counter() - start) * 1000
             st.session_state.response = (question, k, result)
         except FileNotFoundError:
-            st.error("Index files are missing. Run python -m scripts.build_index from the project root.")
+            st.error("Search setup failed. Check that the document registry and source files are available.")
         except (RuntimeError, ValueError) as exc:
             st.error(str(exc))
         except (KeyError, OSError, TypeError, ImportError):
-            st.error("Could not load the local model or index. Check the model cache and rebuild the index.")
+            st.error("Could not prepare search. Check the model download and storage access, then retry.")
     saved = st.session_state.get("response")
     if not saved or saved[:2] != (question, k):
         return

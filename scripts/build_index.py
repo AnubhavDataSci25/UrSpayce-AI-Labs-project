@@ -1,5 +1,7 @@
 """Build and verify the local document index with python -m scripts.build_index."""
 
+from threading import Lock
+
 import numpy as np
 
 from src import config
@@ -7,6 +9,17 @@ from src.document_loader import load_documents
 from src.embeddings import embed_texts
 from src.text_splitter import make_chunks
 from src.vector_store import build_index, load_index, save_index
+
+_build_lock = Lock()
+
+
+def ensure_index(directory):
+    """Serialize first use across Streamlit sessions sharing one filesystem."""
+    files = [directory / name for name in ("index.faiss", "metadata.json")]
+    with _build_lock:
+        if not all(path.is_file() for path in files):
+            build_document_index(directory, config.CHUNK_SIZE, config.CHUNK_OVERLAP)
+        return tuple(path.stat().st_mtime_ns for path in files)
 
 
 def build_document_index(directory, size, overlap):

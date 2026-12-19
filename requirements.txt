@@ -1,4 +1,6 @@
 streamlit==1.68.0
+# Streamlit Community Cloud (Linux x86-64, Python 3.11) needs only CPU inference.
+torch @ https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp311-cp311-manylinux_2_28_x86_64.whl#sha256=cee15855a32ad89a9bb27b8a9d6e07a859dcd2e11ed1b5561f3d6206e31a103b ; sys_platform == "linux" and platform_machine == "x86_64" and python_version == "3.11"
 sentence-transformers==6.3.0
 faiss-cpu==1.16.1
 pymupdf==2.2

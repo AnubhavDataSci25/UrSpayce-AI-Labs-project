@@ -6,6 +6,7 @@ from unittest.mock import Mock
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from scripts import build_index
 from src import config, dashboard, embeddings, rag_pipeline, vector_store
 
 
@@ -32,16 +33,12 @@ def test_saved_data_filters_and_explorer(ui):
     assert not ui.exception
 
 
-def test_experiment_passages_use_the_matching_index():
+def test_experiment_passages_without_generated_indexes(monkeypatch, tmp_path):
+    monkeypatch.setattr(config, "INDEX_DIR", tmp_path)
     for path, k, size, overlap in dashboard.saved_runs(dashboard.experiments()).values():
         frame = dashboard.questions(path, k)
         assert not frame.empty
-        if not (config.INDEX_DIR / "metadata.json").exists():
-            continue
-        try:
-            chunks = dashboard.passages(frame.iloc[0], k, size, overlap)
-        except FileNotFoundError:
-            continue  # Generated indexes are intentionally excluded from Git.
+        chunks = dashboard.passages(frame.iloc[0], k, size, overlap)
         assert len(chunks) == k
         assert all(len(c["text"]) <= size for c in chunks)
 
@@ -49,6 +46,7 @@ def test_experiment_passages_use_the_matching_index():
 def test_missing_files_and_empty_question(monkeypatch, tmp_path):
     monkeypatch.setattr(dashboard, "RESULTS", tmp_path)
     monkeypatch.setattr(config, "INDEX_DIR", tmp_path)
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
     ui = AppTest.from_file(str(config.ROOT / "app.py"), default_timeout=60).run()
     assert any("No saved evaluations" in notice.value for notice in ui.info)
     ui.button[0].click().run()
@@ -56,8 +54,26 @@ def test_missing_files_and_empty_question(monkeypatch, tmp_path):
     ui.button[2].click().run()
     assert ui.text_area[0].value == "What is overfitting?"
     ui.button[1].click().run()
-    assert "Index files are missing" in ui.error[0].value
+    assert "Search setup failed" in ui.error[0].value
     assert not ui.exception
+
+
+@pytest.mark.parametrize("existing", [None, "index.faiss", "metadata.json"])
+def test_first_requests_build_once(monkeypatch, tmp_path, existing):
+    from concurrent.futures import ThreadPoolExecutor
+
+    def build(directory, size, overlap):
+        for name in ("index.faiss", "metadata.json"):
+            (directory / name).touch()
+
+    builder = Mock(side_effect=build)
+    monkeypatch.setattr(build_index, "build_document_index", builder)
+    if existing:
+        (tmp_path / existing).touch()
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        versions = list(pool.map(build_index.ensure_index, [tmp_path] * 3))
+    assert len(set(versions)) == 1
+    builder.assert_called_once_with(tmp_path, config.CHUNK_SIZE, config.CHUNK_OVERLAP)
 
 
 def test_answer_preview_cache_and_api_failure(monkeypatch, tmp_path):
