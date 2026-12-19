@@ -57,31 +57,38 @@ def save_rows(path, rows):
     temp.replace(path)
 
 
-def check_inputs(samples):
+def input_fingerprint(samples):
+    """Hash logical inputs so checkout line endings do not invalidate saved runs."""
     baseline = json.loads((RESULTS / "baseline_summary.json").read_text())
     for key, value in (("generation_model", config.GENERATION_MODEL),
                        ("judge_model", config.JUDGE_MODEL), ("temperature", config.LLM_TEMPERATURE),
                        ("top_k", 3), ("split", "development")):
         if baseline[key] != value:
             raise ValueError(f"Baseline mismatch: {key}")
-    digest = hashlib.sha256()
-    for value in (SYSTEM_PROMPT, PROMPT, str(SETTINGS), str(baseline), str(samples)):
-        digest.update(value.encode())
+    inputs = [SYSTEM_PROMPT, PROMPT, SETTINGS, baseline, samples]
     for path in (RESULTS / "baseline_results.csv", config.DATA_DIR / "evaluation_dataset.csv",
                  config.DATA_DIR / "test_question_ids.csv"):
-        digest.update(path.read_bytes())
-    # Preserve the original checkpoint's index order across Python versions.
-    for size, overlap in ((300, 60), (1000, 200), (500, 100)):
+        inputs.append(path.read_text(encoding="utf-8-sig"))
+    for size, overlap in sorted({setting[:2] for setting in SETTINGS.values()}):
         directory = index_path(size, overlap)
         _, meta = load_index(directory)
         if (meta["chunk_size"], meta["chunk_overlap"], meta["embedding_model"]) != (
                 size, overlap, config.EMBEDDING_MODEL):
             raise ValueError(f"Wrong index settings at {directory}")
-        digest.update((directory / "metadata.json").read_bytes())
+        # load_index already verifies the binary. Equivalent CPU rebuilds can
+        # differ in floating-point bytes while retaining the same source text.
+        inputs.append({key: value for key, value in meta.items() if key != "index_sha256"})
+    return hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
+
+
+def check_inputs(samples):
+    fingerprint = input_fingerprint(samples)
     signature = OUTPUT / "inputs.sha256"
-    if signature.exists() and signature.read_text().strip() != digest.hexdigest():
-        raise ValueError("Experiment inputs changed. Archive results/experiments before a new study.")
-    signature.write_text(digest.hexdigest() + "\n", encoding="ascii")
+    if signature.exists():
+        if signature.read_text().strip() != fingerprint:
+            raise ValueError("Experiment inputs changed. Archive results/experiments before a new study.")
+        return
+    signature.write_text(fingerprint + "\n", encoding="ascii")
 
 
 def run_split(samples, settings, client, *, test=False):

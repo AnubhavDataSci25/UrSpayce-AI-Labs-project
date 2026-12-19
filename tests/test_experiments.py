@@ -1,10 +1,37 @@
 """Offline checks for controlled comparisons, caching and holdout isolation."""
 
+import json
 from unittest.mock import Mock
 
 import pytest
 
 from evaluation import run_experiments as runner
+
+
+def test_checkpoint_matches_equivalent_checkouts_and_rejects_changed_content(tmp_path, monkeypatch):
+    monkeypatch.setattr(runner, "OUTPUT", tmp_path)
+    monkeypatch.setattr(runner, "RESULTS", tmp_path)
+    monkeypatch.setattr(runner.config, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(runner.config, "INDEX_DIR", tmp_path)
+    baseline = dict(generation_model=runner.config.GENERATION_MODEL,
+                    judge_model=runner.config.JUDGE_MODEL, temperature=runner.config.LLM_TEMPERATURE,
+                    top_k=3, split="development")
+    (tmp_path / "baseline_summary.json").write_text(json.dumps(baseline))
+    for name in ("baseline_results.csv", "evaluation_dataset.csv", "test_question_ids.csv"):
+        (tmp_path / name).write_bytes(b"question_id\r\nQ001\r\n")
+
+    def index(directory):
+        size, overlap = (500, 100) if directory == tmp_path else map(int, directory.name.split("_"))
+        return None, dict(chunk_size=size, chunk_overlap=overlap,
+                          embedding_model=runner.config.EMBEDDING_MODEL, chunks=[{"text": "example"}])
+
+    monkeypatch.setattr(runner, "load_index", index)
+    runner.check_inputs([])
+    (tmp_path / "baseline_results.csv").write_bytes(b"question_id\nQ001\n")
+    runner.check_inputs([])
+    (tmp_path / "baseline_results.csv").write_bytes(b"question_id\nQ002\n")
+    with pytest.raises(ValueError, match="inputs changed"):
+        runner.check_inputs([])
 
 
 def test_unique_configurations():
